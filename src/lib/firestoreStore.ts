@@ -29,6 +29,12 @@ import {
 } from './domain.ts';
 import { firestoreDb } from './firebase.ts';
 import { OperationType, handleFirestoreError } from './firestoreErrors.ts';
+import {
+  createDefaultSecondaryStamp,
+  createDefaultTeacherStamp,
+  normalizeTeacherStamp,
+  sanitizeStampForFirestore,
+} from './stamp.ts';
 import type {
   AccountRole,
   AttendanceRow,
@@ -43,6 +49,7 @@ import type {
   SheetKey,
   StudentLevelRow,
   StudentRow,
+  TeacherStampConfig,
 } from './types.ts';
 import {
   computePasswordFingerprintWeb,
@@ -56,6 +63,8 @@ export const BOOTSTRAPPED_ADMIN_EMAIL = 'asser.adam411@gmail.com';
 export interface WorkspaceSnapshotData {
   workspaceId: string;
   workspaceSalt: string;
+  stamp: TeacherStampConfig;
+  secondaryStamp: TeacherStampConfig;
   rawCredentials: (CredentialRecord & { accountId: string })[];
   db: ClientDatabaseState;
 }
@@ -115,6 +124,8 @@ export function subscribeWorkspaceDatabase(
   onUpdate: (snapshot: WorkspaceSnapshotData) => void,
   onError: (err: Error) => void
 ): () => void {
+  let stamp: TeacherStampConfig = createDefaultTeacherStamp(user.email ?? undefined);
+  let secondaryStamp: TeacherStampConfig = createDefaultSecondaryStamp();
   let studentLevels: StudentLevelRow[] = [];
   let students: StudentRow[] = [];
   let rawCredentials: (CredentialRecord & { accountId: string })[] = [];
@@ -123,6 +134,7 @@ export function subscribeWorkspaceDatabase(
   let attendance: AttendanceRow[] = [];
 
   const loaded = {
+    workspace: false,
     studentLevels: false,
     students: false,
     credentials: false,
@@ -133,6 +145,7 @@ export function subscribeWorkspaceDatabase(
 
   const emitIfReady = () => {
     if (
+      !loaded.workspace ||
       !loaded.studentLevels ||
       !loaded.students ||
       !loaded.credentials ||
@@ -146,6 +159,8 @@ export function subscribeWorkspaceDatabase(
     onUpdate({
       workspaceId,
       workspaceSalt,
+      stamp,
+      secondaryStamp,
       rawCredentials,
       db: {
         studentLevels,
@@ -163,15 +178,39 @@ export function subscribeWorkspaceDatabase(
     });
   };
 
-  const handleSubError = (path: string) => (err: unknown) => {
-    try {
-      handleFirestoreError(err, OperationType.LIST, path);
-    } catch (wrapped) {
-      onError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
-    }
-  };
+  const handleSubError =
+    (path: string, op: OperationType = OperationType.LIST) =>
+    (err: unknown) => {
+      try {
+        handleFirestoreError(err, op, path);
+      } catch (wrapped) {
+        onError(wrapped instanceof Error ? wrapped : new Error(String(wrapped)));
+      }
+    };
 
   const basePath = `workspaces/${workspaceId}`;
+
+  const unsubWorkspace = onSnapshot(
+    doc(firestoreDb, 'workspaces', workspaceId),
+    (snap) => {
+      const data = snap.data() as
+        | { ownerEmail?: string; stamp?: unknown; secondaryStamp?: unknown }
+        | undefined;
+      stamp = normalizeTeacherStamp(
+        data?.stamp,
+        data?.ownerEmail ?? user.email ?? undefined,
+        'primary'
+      );
+      secondaryStamp = normalizeTeacherStamp(
+        data?.secondaryStamp,
+        undefined,
+        'secondary'
+      );
+      loaded.workspace = true;
+      emitIfReady();
+    },
+    handleSubError(basePath, OperationType.GET)
+  );
 
   const unsubLevels = onSnapshot(
     query(collection(firestoreDb, basePath, 'studentLevels'), where('ownerUid', '==', user.uid)),
@@ -325,6 +364,7 @@ export function subscribeWorkspaceDatabase(
   );
 
   return () => {
+    unsubWorkspace();
     unsubLevels();
     unsubStudents();
     unsubCredentials();
@@ -332,6 +372,25 @@ export function subscribeWorkspaceDatabase(
     unsubCourses();
     unsubAttendance();
   };
+}
+
+export async function updateWorkspaceStampsFirestore(
+  snapshot: WorkspaceSnapshotData,
+  nextPrimaryStamp: TeacherStampConfig,
+  nextSecondaryStamp: TeacherStampConfig
+): Promise<void> {
+  const wsPath = `workspaces/${snapshot.workspaceId}`;
+  const sanitizedPrimary = sanitizeStampForFirestore(nextPrimaryStamp, 'primary');
+  const sanitizedSecondary = sanitizeStampForFirestore(nextSecondaryStamp, 'secondary');
+  try {
+    await updateDoc(doc(firestoreDb, 'workspaces', snapshot.workspaceId), {
+      stamp: sanitizedPrimary,
+      secondaryStamp: sanitizedSecondary,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, wsPath);
+  }
 }
 
 export function projectDbForRole(

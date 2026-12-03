@@ -7,11 +7,14 @@ import {
   downloadStudentQrPng,
   downloadStudentQrSheetPng,
 } from '../lib/qr.ts';
-import type { ClientDatabaseState } from '../lib/types.ts';
+import type { ClientDatabaseState, TeacherStampConfig } from '../lib/types.ts';
 import { StudentQrCodeDisplay, StudentQrModal } from './StudentQrModal.tsx';
+import { TeacherStampBadge } from './TeacherStampBadge.tsx';
 
 interface StudentsViewProps {
   db: ClientDatabaseState;
+  stamp?: TeacherStampConfig;
+  secondaryStamp?: TeacherStampConfig;
   canEditLevel?: boolean;
   onAddStudent: (input: {
     studentId: string;
@@ -32,6 +35,8 @@ const CUSTOM_LEVEL_OPTION = '__custom__';
 
 export const StudentsView: React.FC<StudentsViewProps> = ({
   db,
+  stamp,
+  secondaryStamp,
   canEditLevel = false,
   onAddStudent,
   onUpdateStudentLevel,
@@ -185,7 +190,9 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                 try {
                   await downloadStudentQrSheetPng(
                     filteredStudents,
-                    levelFilter === 'All' ? 'All Levels' : levelFilter
+                    levelFilter === 'All' ? 'All Levels' : levelFilter,
+                    stamp,
+                    secondaryStamp
                   );
                 } finally {
                   setExportingSheet(false);
@@ -685,7 +692,9 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                     </button>
                     <button
                       type="button"
-                      onClick={() => downloadStudentIdCardPng(selectedStudent)}
+                      onClick={() =>
+                        downloadStudentIdCardPng(selectedStudent, stamp, secondaryStamp)
+                      }
                       className="px-2.5 py-1.5 rounded-md text-xs font-semibold bg-[#C8102E] hover:bg-[#DC143C] text-white inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
                     >
                       <CreditCard className="w-3.5 h-3.5" aria-hidden="true" />
@@ -693,6 +702,21 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
                     </button>
                   </div>
                 </div>
+                {((stamp && stamp.enabled) ||
+                  (secondaryStamp && secondaryStamp.enabled)) && (
+                  <div className="flex items-center gap-2 shrink-0">
+                    {stamp && stamp.enabled && (
+                      <TeacherStampBadge stamp={stamp} size={66} onDarkBackground />
+                    )}
+                    {secondaryStamp && secondaryStamp.enabled && (
+                      <TeacherStampBadge
+                        stamp={secondaryStamp}
+                        size={64}
+                        onDarkBackground
+                      />
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-4">
@@ -831,7 +855,12 @@ export const StudentsView: React.FC<StudentsViewProps> = ({
       )}
 
       {qrStudent && (
-        <StudentQrModal student={qrStudent} onClose={() => setQrStudentId(null)} />
+        <StudentQrModal
+          student={qrStudent}
+          stamp={stamp}
+          secondaryStamp={secondaryStamp}
+          onClose={() => setQrStudentId(null)}
+        />
       )}
     </div>
   );

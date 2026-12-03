@@ -56,13 +56,32 @@ service cloud.firestore {
     }
 
     // --- Entity Validation Blueprints ---
+    function isValidTeacherStamp(stamp) {
+      return stamp is map
+        && stamp.keys().hasAll(['enabled', 'title', 'subtitle', 'badgeText', 'style', 'inkColor'])
+        && stamp.keys().hasOnly(['enabled', 'title', 'subtitle', 'badgeText', 'style', 'inkColor', 'customImageDataUrl'])
+        && stamp.enabled is bool
+        && stamp.title is string && stamp.title.size() >= 1 && stamp.title.size() <= 60
+        && stamp.subtitle is string && stamp.subtitle.size() <= 80
+        && stamp.badgeText is string && stamp.badgeText.size() <= 32
+        && stamp.style in ['circular', 'rectangular']
+        && stamp.inkColor in ['crimson', 'navy', 'gold', 'black']
+        && (!('customImageDataUrl' in stamp) || (
+          stamp.customImageDataUrl is string
+          && stamp.customImageDataUrl.size() <= 150000
+          && (stamp.customImageDataUrl == '' || stamp.customImageDataUrl.matches('^data:image/(png|jpeg|jpg|webp|svg\\+xml);base64,[A-Za-z0-9+/=]+$'))
+        ));
+    }
+
     function isValidWorkspace(data) {
       return data.keys().hasAll(['workspaceId', 'ownerUid', 'ownerEmail', 'salt', 'createdAt', 'updatedAt'])
-        && data.keys().hasOnly(['workspaceId', 'ownerUid', 'ownerEmail', 'salt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerUid', 'ownerEmail', 'salt', 'stamp', 'secondaryStamp', 'createdAt', 'updatedAt'])
         && isValidId(data.workspaceId)
         && isValidId(data.ownerUid)
         && data.ownerEmail is string && data.ownerEmail.size() <= 200
         && isValidHex(data.salt, 128)
+        && (!('stamp' in data) || isValidTeacherStamp(data.stamp))
+        && (!('secondaryStamp' in data) || isValidTeacherStamp(data.secondaryStamp))
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -238,9 +257,16 @@ service cloud.firestore {
         && isWorkspaceAdmin(workspaceId)
         && incoming().workspaceId == existing().workspaceId
         && incoming().ownerUid == existing().ownerUid
+        && incoming().ownerEmail == existing().ownerEmail
+        && incoming().salt == existing().salt
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['updatedAt']);
+        && (
+          incoming().diff(existing()).affectedKeys().hasOnly(['updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['stamp', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['secondaryStamp', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['stamp', 'secondaryStamp', 'updatedAt'])
+        );
       allow delete: if false;
 
       match /studentLevels/{levelId} {

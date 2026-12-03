@@ -6,7 +6,8 @@ import {
   generateQrDataUrl,
   getStudentQrValue,
 } from '../lib/qr.ts';
-import type { StudentRow } from '../lib/types.ts';
+import type { StudentRow, TeacherStampConfig } from '../lib/types.ts';
+import { TeacherStampBadge } from './TeacherStampBadge.tsx';
 
 interface StudentQrCodeDisplayProps {
   studentId: string;
@@ -60,11 +61,15 @@ export const StudentQrCodeDisplay: React.FC<StudentQrCodeDisplayProps> = ({
 
 interface StudentQrModalProps {
   student: StudentRow;
+  stamp?: TeacherStampConfig;
+  secondaryStamp?: TeacherStampConfig;
   onClose: () => void;
 }
 
 export const StudentQrModal: React.FC<StudentQrModalProps> = ({
   student,
+  stamp,
+  secondaryStamp,
   onClose,
 }) => {
   const [copied, setCopied] = useState(false);
@@ -84,7 +89,7 @@ export const StudentQrModal: React.FC<StudentQrModalProps> = ({
   const handleDownloadCard = async () => {
     setDownloadingCard(true);
     try {
-      await downloadStudentIdCardPng(student);
+      await downloadStudentIdCardPng(student, stamp, secondaryStamp);
     } finally {
       setDownloadingCard(false);
     }
@@ -123,8 +128,23 @@ export const StudentQrModal: React.FC<StudentQrModalProps> = ({
           <StudentQrCodeDisplay
             studentId={student.studentId}
             studentName={student.studentName}
-            size={210}
+            size={200}
           />
+
+          {((stamp && stamp.enabled) || (secondaryStamp && secondaryStamp.enabled)) && (
+            <div className="flex items-center justify-center gap-4 pt-1 flex-wrap">
+              {stamp && stamp.enabled && (
+                <TeacherStampBadge stamp={stamp} size={74} onDarkBackground />
+              )}
+              {secondaryStamp && secondaryStamp.enabled && (
+                <TeacherStampBadge
+                  stamp={secondaryStamp}
+                  size={72}
+                  onDarkBackground
+                />
+              )}
+            </div>
+          )}
 
           <div className="space-y-1">
             <p className="text-base font-bold text-zinc-50">{student.studentName}</p>

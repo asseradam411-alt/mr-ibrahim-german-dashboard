@@ -121,6 +121,20 @@ export interface AuthenticatedSession {
   permissions: GuyPermissions;
 }
 
+export type StampStyle = 'circular' | 'rectangular';
+
+export type StampInkColor = 'crimson' | 'navy' | 'gold' | 'black';
+
+export interface TeacherStampConfig {
+  enabled: boolean;
+  title: string;
+  subtitle: string;
+  badgeText: string;
+  style: StampStyle;
+  inkColor: StampInkColor;
+  customImageDataUrl?: string;
+}
+
 export type DashboardTab =
   | 'overview'
   | 'students'

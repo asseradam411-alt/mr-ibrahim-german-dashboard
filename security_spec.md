@@ -6,7 +6,7 @@
 3. **Referential & Atomic Integrity**:
    - Creating a `Credential` requires `existsAfter(/workspaces/{workspaceId}/guys/{accountId})` (atomic batch with `Guy`).
    - Creating an `AttendanceRecord` requires `exists(/workspaces/{workspaceId}/students/{studentId})` and `exists(/workspaces/{workspaceId}/courses/{courseOrSessionId})`.
-4. **Temporal & Structural Integrity**: `createdAt` must equal `request.time` on create and remain immutable on update; `updatedAt` must equal `request.time`; `ownerUid` is immutable; document IDs match `^[a-zA-Z0-9_\-]+$`; all strings are length-bounded; shadow fields are rejected via `keys().hasOnly(...)`; optional `guys.permissions` must contain strictly the 5 boolean flags (`viewOverview`, `editStudentLevels`, `manageCourses`, `accessSheets`, `exportExcel`).
+4. **Temporal & Structural Integrity**: `createdAt` must equal `request.time` on create and remain immutable on update; `updatedAt` must equal `request.time`; `ownerUid` is immutable; document IDs match `^[a-zA-Z0-9_\-]+$`; all strings are length-bounded; shadow fields are rejected via `keys().hasOnly(...)`; optional `guys.permissions` must contain strictly the 5 boolean flags (`viewOverview`, `editStudentLevels`, `manageCourses`, `accessSheets`, `exportExcel`); optional `workspaces.stamp` and `workspaces.secondaryStamp` validate strict field allowlist, enums, and bounded image data URL (`<= 150,000` chars).
 
 ## 2. Adversarial "Dirty Dozen" Payloads (Expected: PERMISSION_DENIED)
 1. **Unauthenticated read/write**: `request.auth == null` reading `/workspaces/main/students/STU-001`.

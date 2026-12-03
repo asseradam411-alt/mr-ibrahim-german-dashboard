@@ -3,6 +3,7 @@ import {
   ArrowRight,
   BookOpen,
   ClipboardCheck,
+  Stamp,
   UserPlus,
 } from 'lucide-react';
 import { canAccessTab } from '../lib/domain.ts';
@@ -11,20 +12,28 @@ import type {
   ClientDatabaseState,
   DashboardTab,
   SheetKey,
+  TeacherStampConfig,
 } from '../lib/types.ts';
+import { TeacherStampBadge } from './TeacherStampBadge.tsx';
 
 interface OverviewViewProps {
   db: ClientDatabaseState;
   session: AuthenticatedSession;
+  stamp: TeacherStampConfig;
+  secondaryStamp: TeacherStampConfig;
   onNavigate: (tab: DashboardTab) => void;
   onOpenSheet: (sheet: SheetKey) => void;
+  onOpenStampSettings?: () => void;
 }
 
 export const OverviewView: React.FC<OverviewViewProps> = ({
   db,
   session,
+  stamp,
+  secondaryStamp,
   onNavigate,
   onOpenSheet,
+  onOpenStampSettings,
 }) => {
   const isAdmin = session.role === 'admin';
   const canOpenSheets = canAccessTab(session.role, session.permissions, 'sheets');
@@ -155,6 +164,65 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
               Active German class levels
             </p>
           </div>
+        )}
+      </section>
+
+      {/* Official Dual Stamps Card */}
+      <section
+        aria-label="Official teacher and academy stamps"
+        className="bg-zinc-900 border border-zinc-800 rounded-xl p-5 flex flex-col lg:flex-row items-center justify-between gap-5"
+      >
+        <div className="flex flex-col sm:flex-row items-center gap-4 min-w-0">
+          <div className="rounded-xl bg-zinc-950 border border-zinc-800 px-4 py-3 flex items-center justify-center gap-4 shrink-0">
+            {stamp.enabled && (
+              <TeacherStampBadge stamp={stamp} size={76} onDarkBackground />
+            )}
+            {secondaryStamp.enabled && (
+              <TeacherStampBadge stamp={secondaryStamp} size={74} onDarkBackground />
+            )}
+            {!stamp.enabled && !secondaryStamp.enabled && (
+              <Stamp className="w-7 h-7 text-zinc-600" aria-hidden="true" />
+            )}
+          </div>
+          <div className="min-w-0 space-y-1 text-center sm:text-left">
+            <div className="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
+              <h2 className="text-sm font-semibold text-zinc-50">
+                Official Stamps · الختمان الرسميان
+              </h2>
+              <span
+                className={`text-[11px] font-mono font-semibold ${
+                  stamp.enabled || secondaryStamp.enabled
+                    ? 'text-emerald-400'
+                    : 'text-zinc-500'
+                }`}
+              >
+                {stamp.enabled || secondaryStamp.enabled
+                  ? 'Active on ID Cards & QR Sheets'
+                  : 'Disabled'}
+              </span>
+            </div>
+            <p className="text-xs text-zinc-300" dir="auto">
+              <span className="font-semibold text-zinc-100">{stamp.title}</span>
+              {' & '}
+              <span className="font-mono font-semibold text-[#FFCE00]">
+                {secondaryStamp.title}
+              </span>
+            </p>
+            <p className="text-xs text-zinc-500">
+              Printed automatically onto student ID cards and QR rosters. Upload custom PNGs or adjust colors anytime.
+            </p>
+          </div>
+        </div>
+
+        {isAdmin && onOpenStampSettings && (
+          <button
+            type="button"
+            onClick={onOpenStampSettings}
+            className="px-4 py-2 bg-zinc-950 border border-zinc-700 hover:border-[#FFCE00]/60 hover:bg-zinc-800 text-zinc-100 text-xs font-semibold rounded-lg inline-flex items-center gap-2 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+          >
+            <Stamp className="w-3.5 h-3.5 text-[#FFCE00]" aria-hidden="true" />
+            <span>Customize / Upload Stamps</span>
+          </button>
         )}
       </section>
 

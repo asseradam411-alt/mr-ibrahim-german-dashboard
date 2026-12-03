@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
-import { Menu } from 'lucide-react';
+import { Menu, Stamp } from 'lucide-react';
 import { AuthGate } from './components/AuthGate.tsx';
 import { AttendanceView } from './components/AttendanceView.tsx';
 import { CoursesView } from './components/CoursesView.tsx';
@@ -8,6 +8,7 @@ import { ExcelSheetsView } from './components/ExcelSheetsView.tsx';
 import { GuysView } from './components/GuysView.tsx';
 import { OverviewView } from './components/OverviewView.tsx';
 import { Sidebar } from './components/Sidebar.tsx';
+import { StampSettingsModal } from './components/StampSettingsModal.tsx';
 import { StudentsView } from './components/StudentsView.tsx';
 import {
   canAccessTab,
@@ -36,6 +37,7 @@ import {
   toggleGuyStatusFirestore,
   updateGuyPermissionsFirestore,
   updateSheetRowFirestore,
+  updateWorkspaceStampsFirestore,
   type WorkspaceSnapshotData,
 } from './lib/firestoreStore.ts';
 import type {
@@ -89,6 +91,7 @@ export default function App() {
     undefined
   );
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [stampModalOpen, setStampModalOpen] = useState(false);
 
   if (fatalError) {
     throw fatalError;
@@ -283,6 +286,16 @@ export default function App() {
             <span className="text-xs font-mono text-zinc-400 hidden sm:inline">
               {effectiveSession.username}
             </span>
+            {effectiveSession.role === 'admin' && (
+              <button
+                type="button"
+                onClick={() => setStampModalOpen(true)}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium bg-zinc-950 border border-zinc-700 hover:border-[#FFCE00]/60 text-zinc-200 whitespace-nowrap shrink-0 cursor-pointer transition-colors"
+              >
+                <Stamp className="w-3.5 h-3.5 text-[#FFCE00]" aria-hidden="true" />
+                <span>My Stamps</span>
+              </button>
+            )}
             {effectiveTab !== 'attendance' && (
               <button
                 type="button"
@@ -305,17 +318,26 @@ export default function App() {
               <OverviewView
                 db={visibleDb}
                 session={effectiveSession}
+                stamp={workspace.stamp}
+                secondaryStamp={workspace.secondaryStamp}
                 onNavigate={setActiveTab}
                 onOpenSheet={(sheet) => {
                   setActiveSheet(sheet);
                   setActiveTab('sheets');
                 }}
+                onOpenStampSettings={
+                  effectiveSession.role === 'admin'
+                    ? () => setStampModalOpen(true)
+                    : undefined
+                }
               />
             )}
 
           {effectiveTab === 'students' && (
             <StudentsView
               db={visibleDb}
+              stamp={workspace.stamp}
+              secondaryStamp={workspace.secondaryStamp}
               canEditLevel={
                 effectiveSession.role === 'admin' ||
                 effectiveSession.permissions.editStudentLevels
@@ -443,6 +465,18 @@ export default function App() {
             )}
         </main>
       </div>
+
+      {stampModalOpen && effectiveSession.role === 'admin' && (
+        <StampSettingsModal
+          primaryStamp={workspace.stamp}
+          secondaryStamp={workspace.secondaryStamp}
+          ownerEmail={firebaseUser.email ?? undefined}
+          onSave={(nextPrimary, nextSecondary) =>
+            updateWorkspaceStampsFirestore(workspace, nextPrimary, nextSecondary)
+          }
+          onClose={() => setStampModalOpen(false)}
+        />
+      )}
     </div>
   );
 }

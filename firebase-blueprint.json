@@ -27,6 +27,16 @@
           "maxLength": 128,
           "pattern": "^[a-fA-F0-9]+$"
         },
+        "stamp": {
+          "type": "object",
+          "$ref": "#/entities/TeacherStamp",
+          "description": "Primary official teacher stamp/seal (أسر أسلام) for ID cards, QR sheets, and badges."
+        },
+        "secondaryStamp": {
+          "type": "object",
+          "$ref": "#/entities/TeacherStamp",
+          "description": "Secondary partner/academy stamp/seal (yala_code) for ID cards, QR sheets, and badges."
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
@@ -37,6 +47,44 @@
         }
       },
       "required": ["workspaceId", "ownerUid", "ownerEmail", "salt", "createdAt", "updatedAt"]
+    },
+    "TeacherStamp": {
+      "title": "TeacherStamp",
+      "description": "Official German teacher stamp/seal configuration and optional custom image.",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "subtitle": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "badgeText": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "style": {
+          "type": "string",
+          "enum": ["circular", "rectangular"],
+          "maxLength": 16
+        },
+        "inkColor": {
+          "type": "string",
+          "enum": ["crimson", "navy", "gold", "black"],
+          "maxLength": 16
+        },
+        "customImageDataUrl": {
+          "type": "string",
+          "maxLength": 150000
+        }
+      },
+      "required": ["enabled", "title", "subtitle", "badgeText", "style", "inkColor"]
     },
     "StudentLevel": {
       "title": "StudentLevel",
