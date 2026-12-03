@@ -1,0 +1,558 @@
+{
+  "entities": {
+    "Workspace": {
+      "title": "Workspace",
+      "description": "Isolated school workbook container owning all Excel database sheets.",
+      "type": "object",
+      "properties": {
+        "workspaceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerEmail": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "salt": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "pattern": "^[a-fA-F0-9]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["workspaceId", "ownerUid", "ownerEmail", "salt", "createdAt", "updatedAt"]
+    },
+    "StudentLevel": {
+      "title": "StudentLevel",
+      "description": "Academic level row in the student level Excel sheet.",
+      "type": "object",
+      "properties": {
+        "levelId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "levelName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "leadInstructor": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "capacity": {
+          "type": "number"
+        },
+        "displayDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "levelId",
+        "levelName",
+        "code",
+        "leadInstructor",
+        "capacity",
+        "displayDate",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Student and parent guardian row in the students Excel sheet.",
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "studentLevel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "studentEmail": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "studentPhone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "parentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "parentRelation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "parentPhone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "parentEmail": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "enrollmentDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "studentId",
+        "studentName",
+        "studentLevel",
+        "studentEmail",
+        "studentPhone",
+        "parentName",
+        "parentRelation",
+        "parentPhone",
+        "parentEmail",
+        "enrollmentDate",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Credential": {
+      "title": "Credential",
+      "description": "Hashed operator credential in usernames&passwords sheet.",
+      "type": "object",
+      "properties": {
+        "accountId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80
+        },
+        "passwordHash": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 256
+        },
+        "passwordFingerprint": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128,
+          "pattern": "^[a-fA-F0-9]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "guy"],
+          "maxLength": 16
+        },
+        "displayDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "accountId",
+        "username",
+        "passwordHash",
+        "passwordFingerprint",
+        "role",
+        "displayDate",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "GuyPermissions": {
+      "title": "GuyPermissions",
+      "description": "Granular extra permissions granted by an Admin to a .guy operator.",
+      "type": "object",
+      "properties": {
+        "viewOverview": {
+          "type": "boolean"
+        },
+        "editStudentLevels": {
+          "type": "boolean"
+        },
+        "manageCourses": {
+          "type": "boolean"
+        },
+        "accessSheets": {
+          "type": "boolean"
+        },
+        "exportExcel": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "viewOverview",
+        "editStudentLevels",
+        "manageCourses",
+        "accessSheets",
+        "exportExcel"
+      ]
+    },
+    "Guy": {
+      "title": "Guy",
+      "description": "Operator profile in the guys Excel sheet.",
+      "type": "object",
+      "properties": {
+        "accountId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "username": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "guy"],
+          "maxLength": 16
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "joinedAt": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Active", "Inactive"],
+          "maxLength": 16
+        },
+        "permissions": {
+          "type": "object",
+          "$ref": "#/entities/GuyPermissions",
+          "description": "Granular workspace permissions for .guy accounts."
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "accountId",
+        "fullName",
+        "username",
+        "role",
+        "department",
+        "joinedAt",
+        "status",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CourseOrSession": {
+      "title": "CourseOrSession",
+      "description": "Course or grade-scoped session row in the courses Excel sheet.",
+      "type": "object",
+      "properties": {
+        "courseId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["Course", "Session"],
+          "maxLength": 16
+        },
+        "gradeLevel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "instructor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "schedule": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "room": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "displayDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "courseId",
+        "title",
+        "kind",
+        "gradeLevel",
+        "instructor",
+        "schedule",
+        "room",
+        "displayDate",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Attendance entry row in the attendance Excel sheet.",
+      "type": "object",
+      "properties": {
+        "recordId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "studentLevel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "courseOrSessionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "courseOrSessionTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["Course", "Session"],
+          "maxLength": 16
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Present", "Absent", "Late"],
+          "maxLength": 16
+        },
+        "takenBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "ownerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "recordId",
+        "date",
+        "studentId",
+        "studentName",
+        "studentLevel",
+        "courseOrSessionId",
+        "courseOrSessionTitle",
+        "kind",
+        "status",
+        "takenBy",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/workspaces/{workspaceId}": {
+      "schema": { "$ref": "#/entities/Workspace" },
+      "description": "Root workspace metadata owned by an authenticated user."
+    },
+    "/workspaces/{workspaceId}/studentLevels/{levelId}": {
+      "schema": { "$ref": "#/entities/StudentLevel" },
+      "description": "Rows for the student level sheet."
+    },
+    "/workspaces/{workspaceId}/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Rows for the students sheet including guardian PII."
+    },
+    "/workspaces/{workspaceId}/credentials/{accountId}": {
+      "schema": { "$ref": "#/entities/Credential" },
+      "description": "Rows for usernames&passwords with PBKDF2 hashes and HMAC fingerprints."
+    },
+    "/workspaces/{workspaceId}/guys/{accountId}": {
+      "schema": { "$ref": "#/entities/Guy" },
+      "description": "Rows for the guys sheet listing registered .admin and .guy accounts."
+    },
+    "/workspaces/{workspaceId}/courses/{courseId}": {
+      "schema": { "$ref": "#/entities/CourseOrSession" },
+      "description": "Rows for the courses and grade-scoped sessions sheet."
+    },
+    "/workspaces/{workspaceId}/attendance/{recordId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Rows for the attendance sheet linked to students and courses."
+    }
+  }
+}

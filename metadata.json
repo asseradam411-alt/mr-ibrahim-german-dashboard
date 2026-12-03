@@ -1,0 +1,8 @@
+{
+  "name": "AcademiSheet Operations",
+  "description": "Role-based student, attendance, course/session, and Excel database dashboard with Admin and Guy account workflows.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

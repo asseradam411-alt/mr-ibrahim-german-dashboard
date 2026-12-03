@@ -1,0 +1,431 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 1 / Phase 4: Default-deny global catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Shared Security Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser() && request.auth.token.email == 'asser.adam411@gmail.com';
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateLabel(d) {
+      return d is string && d.size() == 10 && d.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidHex(h, maxLen) {
+      return h is string && h.size() >= 16 && h.size() <= maxLen && h.matches('^[a-fA-F0-9]+$');
+    }
+
+    function workspaceExists(workspaceId) {
+      return exists(/databases/$(database)/documents/workspaces/$(workspaceId));
+    }
+
+    function workspaceOwnerUid(workspaceId) {
+      return get(/databases/$(database)/documents/workspaces/$(workspaceId)).data.ownerUid;
+    }
+
+    function isWorkspaceAdmin(workspaceId) {
+      return isVerifiedUser() && (
+        (workspaceId == 'main' && isBootstrappedAdmin()) ||
+        (workspaceExists(workspaceId) && workspaceOwnerUid(workspaceId) == request.auth.uid)
+      );
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidWorkspace(data) {
+      return data.keys().hasAll(['workspaceId', 'ownerUid', 'ownerEmail', 'salt', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['workspaceId', 'ownerUid', 'ownerEmail', 'salt', 'createdAt', 'updatedAt'])
+        && isValidId(data.workspaceId)
+        && isValidId(data.ownerUid)
+        && data.ownerEmail is string && data.ownerEmail.size() <= 200
+        && isValidHex(data.salt, 128)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudentLevel(data) {
+      return data.keys().hasAll(['levelId', 'levelName', 'code', 'leadInstructor', 'capacity', 'displayDate', 'ownerUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['levelId', 'levelName', 'code', 'leadInstructor', 'capacity', 'displayDate', 'ownerUid', 'createdAt', 'updatedAt'])
+        && isValidId(data.levelId) && data.levelId.size() <= 64
+        && data.levelName is string && data.levelName.size() >= 1 && data.levelName.size() <= 80
+        && data.code is string && data.code.size() >= 1 && data.code.size() <= 40
+        && data.leadInstructor is string && data.leadInstructor.size() <= 100
+        && data.capacity is number && data.capacity >= 1 && data.capacity <= 2000
+        && isValidDateLabel(data.displayDate)
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudent(data) {
+      return data.keys().hasAll([
+          'studentId', 'studentName', 'studentLevel', 'studentEmail', 'studentPhone',
+          'parentName', 'parentRelation', 'parentPhone', 'parentEmail',
+          'enrollmentDate', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'studentId', 'studentName', 'studentLevel', 'studentEmail', 'studentPhone',
+          'parentName', 'parentRelation', 'parentPhone', 'parentEmail',
+          'enrollmentDate', 'notes', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.studentId) && data.studentId.size() <= 64
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120
+        && data.studentLevel is string && data.studentLevel.size() >= 1 && data.studentLevel.size() <= 80
+        && data.studentEmail is string && data.studentEmail.size() <= 200
+        && data.studentPhone is string && data.studentPhone.size() <= 40
+        && data.parentName is string && data.parentName.size() >= 1 && data.parentName.size() <= 120
+        && data.parentRelation is string && data.parentRelation.size() >= 1 && data.parentRelation.size() <= 60
+        && data.parentPhone is string && data.parentPhone.size() >= 1 && data.parentPhone.size() <= 40
+        && data.parentEmail is string && data.parentEmail.size() <= 200
+        && isValidDateLabel(data.enrollmentDate)
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 500))
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCredential(data) {
+      return data.keys().hasAll([
+          'accountId', 'username', 'passwordHash', 'passwordFingerprint',
+          'role', 'displayDate', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'accountId', 'username', 'passwordHash', 'passwordFingerprint',
+          'role', 'displayDate', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.accountId) && data.accountId.size() <= 64
+        && data.username is string && data.username.size() >= 3 && data.username.size() <= 80
+        && data.passwordHash is string && data.passwordHash.size() >= 10 && data.passwordHash.size() <= 256
+        && isValidHex(data.passwordFingerprint, 128)
+        && data.role in ['admin', 'guy']
+        && isValidDateLabel(data.displayDate)
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidGuyPermissions(perms) {
+      return perms is map
+        && perms.keys().hasAll([
+          'viewOverview', 'editStudentLevels', 'manageCourses', 'accessSheets', 'exportExcel'
+        ])
+        && perms.keys().hasOnly([
+          'viewOverview', 'editStudentLevels', 'manageCourses', 'accessSheets', 'exportExcel'
+        ])
+        && perms.viewOverview is bool
+        && perms.editStudentLevels is bool
+        && perms.manageCourses is bool
+        && perms.accessSheets is bool
+        && perms.exportExcel is bool;
+    }
+
+    function isValidGuy(data) {
+      return data.keys().hasAll([
+          'accountId', 'fullName', 'username', 'role', 'department',
+          'joinedAt', 'status', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'accountId', 'fullName', 'username', 'role', 'department',
+          'joinedAt', 'status', 'permissions', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.accountId) && data.accountId.size() <= 64
+        && data.fullName is string && data.fullName.size() >= 1 && data.fullName.size() <= 120
+        && data.username is string && data.username.size() >= 3 && data.username.size() <= 80
+        && data.role in ['admin', 'guy']
+        && data.department is string && data.department.size() <= 100
+        && isValidDateLabel(data.joinedAt)
+        && data.status in ['Active', 'Inactive']
+        && (!('permissions' in data) || isValidGuyPermissions(data.permissions))
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCourse(data) {
+      return data.keys().hasAll([
+          'courseId', 'title', 'kind', 'gradeLevel', 'instructor',
+          'schedule', 'room', 'displayDate', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'courseId', 'title', 'kind', 'gradeLevel', 'instructor',
+          'schedule', 'room', 'displayDate', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.courseId) && data.courseId.size() <= 64
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.kind in ['Course', 'Session']
+        && data.gradeLevel is string && data.gradeLevel.size() >= 1 && data.gradeLevel.size() <= 80
+        && data.instructor is string && data.instructor.size() >= 1 && data.instructor.size() <= 120
+        && data.schedule is string && data.schedule.size() <= 120
+        && data.room is string && data.room.size() <= 80
+        && isValidDateLabel(data.displayDate)
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAttendance(data) {
+      return data.keys().hasAll([
+          'recordId', 'date', 'studentId', 'studentName', 'studentLevel',
+          'courseOrSessionId', 'courseOrSessionTitle', 'kind', 'status',
+          'takenBy', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'recordId', 'date', 'studentId', 'studentName', 'studentLevel',
+          'courseOrSessionId', 'courseOrSessionTitle', 'kind', 'status',
+          'takenBy', 'note', 'ownerUid', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.recordId) && data.recordId.size() <= 64
+        && isValidDateLabel(data.date)
+        && isValidId(data.studentId) && data.studentId.size() <= 64
+        && data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 120
+        && data.studentLevel is string && data.studentLevel.size() >= 1 && data.studentLevel.size() <= 80
+        && isValidId(data.courseOrSessionId) && data.courseOrSessionId.size() <= 64
+        && data.courseOrSessionTitle is string && data.courseOrSessionTitle.size() >= 1 && data.courseOrSessionTitle.size() <= 120
+        && data.kind in ['Course', 'Session']
+        && data.status in ['Present', 'Absent', 'Late']
+        && data.takenBy is string && data.takenBy.size() >= 1 && data.takenBy.size() <= 80
+        && (!('note' in data) || (data.note is string && data.note.size() <= 300))
+        && isValidId(data.ownerUid)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // --- Collection Match Blocks ---
+    match /workspaces/{workspaceId} {
+      allow get: if isVerifiedUser() && isValidId(workspaceId) && (
+        workspaceId == request.auth.uid ||
+        (workspaceId == 'main' && isBootstrappedAdmin()) ||
+        (resource != null && existing().ownerUid == request.auth.uid)
+      );
+      allow list: if isVerifiedUser() && (
+        existing().ownerUid == request.auth.uid || isBootstrappedAdmin()
+      );
+      allow create: if isVerifiedUser()
+        && isValidId(workspaceId)
+        && isValidWorkspace(incoming())
+        && incoming().workspaceId == workspaceId
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (workspaceId == request.auth.uid || (workspaceId == 'main' && isBootstrappedAdmin()));
+      allow update: if isVerifiedUser()
+        && isValidId(workspaceId)
+        && isValidWorkspace(incoming())
+        && isWorkspaceAdmin(workspaceId)
+        && incoming().workspaceId == existing().workspaceId
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['updatedAt']);
+      allow delete: if false;
+
+      match /studentLevels/{levelId} {
+        allow get: if isVerifiedUser() && isValidId(workspaceId) && isValidId(levelId) && (
+          existing().ownerUid == request.auth.uid || (workspaceId == 'main' && isBootstrappedAdmin())
+        );
+        allow list: if isVerifiedUser() && (
+          existing().ownerUid == request.auth.uid || (workspaceId == 'main' && isBootstrappedAdmin())
+        );
+        allow create: if isVerifiedUser()
+          && isValidId(workspaceId) && isValidId(levelId)
+          && isValidStudentLevel(incoming())
+          && incoming().levelId == levelId
+          && incoming().ownerUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceAdmin(workspaceId);
+        allow update: if isVerifiedUser()
+          && isValidId(workspaceId) && isValidId(levelId)
+          && isValidStudentLevel(incoming())
+          && incoming().levelId == existing().levelId
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isWorkspaceAdmin(workspaceId)
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'levelName', 'code', 'leadInstructor', 'capacity', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser()
+          && isValidId(workspaceId) && isValidId(levelId)
+          && isWorkspaceAdmin(workspaceId);
+      }
+
+      match /students/{studentId} {
+        allow get: if isVerifiedUser() && isValidId(workspaceId) && isValidId(studentId) && (
+          existing().ownerUid == request.auth.uid || (workspaceId == 'main' && isBootstrappedAdmin())
+        );
+        allow list: if isVerifiedUser() && (
+          existing().ownerUid == request.auth.uid || (workspaceId == 'main' && isBootstrappedAdmin())
+        );
+        allow create: if isVerifiedUser()
+          && isValidId(workspaceId) && isValidId(studentId)
+          && isValidStudent(incoming())
+          && incoming().studentId == studentId
+          && incoming().ownerUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceAdmin(workspaceId);
+        allow update: if isVerifiedUser()
+          && isValidId(workspaceId) && isValidId(studentId)
+          && isValidStudent(incoming())
+          && incoming().studentId == existing().studentId
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isWorkspaceAdmin(workspaceId)
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'studentName', 'studentLevel', 'studentEmail', 'studentPhone',
+            'parentName', 'parentRelation', 'parentPhone', 'parentEmail',
+            'enrollmentDate', 'notes', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser()
+          && isValidId(workspaceId) && isValidId(studentId)
+          && isWorkspaceAdmin(workspaceId);
+      }
+
+      match /credentials/{accountId} {
+        allow get: if isVerifiedUser() && isValidId(workspaceId) && isValidId(accountId) && (
+          existing().ownerUid == request.auth.uid || (workspaceId == 'main' && isBootstrappedAdmin())
+        );
+        allow list: if isVerifiedUser() && (
+          existing().ownerUid == request.auth.uid || (workspaceId == 'main' && isBootstrappedAdmin())
+        );
+        allow create: if isVerifiedUser()
+          && isValidId(workspaceId) && isValidId(accountId)
+          && isValidCredential(incoming())
+          && incoming().accountId == accountId
+          && incoming().ownerUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceAdmin(workspaceId)
+          && existsAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/guys/$(accountId));
+        allow update: if false;
+        allow delete: if isVerifiedUser()
+          && isValidId(workspaceId) && isValidId(accountId)
+          && isWorkspaceAdmin(workspaceId);
+      }
+
+      match /guys/{accountId} {
+        allow get: if isVerifiedUser() && isValidId(workspaceId) && isValidId(accountId) && (
+          existing().ownerUid == request.auth.uid || (workspaceId == 'main' && isBootstrappedAdmin())
+        );
+        allow list: if isVerifiedUser() && (
+          existing().ownerUid == request.auth.uid || (workspaceId == 'main' && isBootstrappedAdmin())
+        );
+        allow create: if isVerifiedUser()
+          && isValidId(workspaceId) && isValidId(accountId)
+          && isValidGuy(incoming())
+          && incoming().accountId == accountId
+          && incoming().ownerUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceAdmin(workspaceId)
+          && existsAfter(/databases/$(database)/documents/workspaces/$(workspaceId)/credentials/$(accountId));
+        allow update: if isVerifiedUser()
+          && isValidId(workspaceId) && isValidId(accountId)
+          && isValidGuy(incoming())
+          && incoming().accountId == existing().accountId
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isWorkspaceAdmin(workspaceId)
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['permissions', 'updatedAt']) ||
+            incoming().diff(existing()).affectedKeys().hasOnly(['fullName', 'department', 'status', 'updatedAt'])
+          );
+        allow delete: if isVerifiedUser()
+          && isValidId(workspaceId) && isValidId(accountId)
+          && isWorkspaceAdmin(workspaceId);
+      }
+
+      match /courses/{courseId} {
+        allow get: if isVerifiedUser() && isValidId(workspaceId) && isValidId(courseId) && (
+          existing().ownerUid == request.auth.uid || (workspaceId == 'main' && isBootstrappedAdmin())
+        );
+        allow list: if isVerifiedUser() && (
+          existing().ownerUid == request.auth.uid || (workspaceId == 'main' && isBootstrappedAdmin())
+        );
+        allow create: if isVerifiedUser()
+          && isValidId(workspaceId) && isValidId(courseId)
+          && isValidCourse(incoming())
+          && incoming().courseId == courseId
+          && incoming().ownerUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceAdmin(workspaceId);
+        allow update: if isVerifiedUser()
+          && isValidId(workspaceId) && isValidId(courseId)
+          && isValidCourse(incoming())
+          && incoming().courseId == existing().courseId
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isWorkspaceAdmin(workspaceId)
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'kind', 'gradeLevel', 'instructor', 'schedule', 'room', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser()
+          && isValidId(workspaceId) && isValidId(courseId)
+          && isWorkspaceAdmin(workspaceId);
+      }
+
+      match /attendance/{recordId} {
+        allow get: if isVerifiedUser() && isValidId(workspaceId) && isValidId(recordId) && (
+          existing().ownerUid == request.auth.uid || (workspaceId == 'main' && isBootstrappedAdmin())
+        );
+        allow list: if isVerifiedUser() && (
+          existing().ownerUid == request.auth.uid || (workspaceId == 'main' && isBootstrappedAdmin())
+        );
+        allow create: if isVerifiedUser()
+          && isValidId(workspaceId) && isValidId(recordId)
+          && isValidAttendance(incoming())
+          && incoming().recordId == recordId
+          && incoming().ownerUid == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isWorkspaceAdmin(workspaceId)
+          && exists(/databases/$(database)/documents/workspaces/$(workspaceId)/students/$(incoming().studentId))
+          && exists(/databases/$(database)/documents/workspaces/$(workspaceId)/courses/$(incoming().courseOrSessionId));
+        allow update: if isVerifiedUser()
+          && isValidId(workspaceId) && isValidId(recordId)
+          && isValidAttendance(incoming())
+          && incoming().recordId == existing().recordId
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && isWorkspaceAdmin(workspaceId)
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'date', 'status', 'takenBy', 'note', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedUser()
+          && isValidId(workspaceId) && isValidId(recordId)
+          && isWorkspaceAdmin(workspaceId);
+      }
+    }
+  }
+}
